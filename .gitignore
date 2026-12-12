@@ -1,0 +1,10 @@
+# 开发与截图工具（含 node_modules，不入库）
+.tools/
+
+# 离线分发包
+金运年会抽奖-离线版.zip
+
+# 本地临时文件
+*.log
+.DS_Store
+Thumbs.db

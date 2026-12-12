@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>金运 · 年会抽奖</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="ambient"></div><div class="frame"></div><canvas id="stage" aria-hidden="true"></canvas><canvas id="confetti" aria-hidden="true"></canvas>
+<header><div class="brand"><span class="seal">福</span><div>羊 年 · 金 运 <small>喜 乐 同 行</small></div></div><div class="top-actions"><span id="modeBadge" class="badge">正式抽奖</span><button id="soundBtn" title="开启或关闭声音">♫ <span>开启声音</span></button><button type="button" id="finaleBtn" title="播放谢幕" aria-label="播放谢幕"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20M4 4v16h4l-2-7c3-1 5-5 6-9 1 4 3 8 6 9l-2 7h4V4M4 13h2m12 0h2"/><path d="m12 11 .9 2.2L15 14l-2.1.8L12 17l-.9-2.2L9 14l2.1-.8Z" fill="currentColor" stroke="none"/></svg>谢幕</button><button id="fullscreenBtn" title="切换全屏">⛶ <span>全屏</span></button><button id="settingsBtn">⚙ <span>设置</span></button></div></header>
+<main><div class="headline"><p class="eyebrow">三 阳 开 泰</p><h1 id="eventTitle">羊年同心 · 喜乐同行</h1><div class="title-line"><i></i><span>迎 春 年 会</span><i></i></div></div>
+<div class="prize-heading"><span id="prizeLevel">四等奖</span><h2 id="prizeName">金玉满堂奖</h2></div>
+
+<section class="orb" id="orb" aria-label="旋转抽奖舞台"><div class="halo halo-one"></div><div class="halo halo-two"></div><svg class="filigree" viewBox="-120 -120 240 240" aria-hidden="true"><defs><g id="ruyi"><path d="M0 -85 Q-28 -101 -11 -107 Q-7 -119 0 -111 Q7 -119 11 -107 Q28 -101 0 -85Z M0 -92 Q-19 -104 0 -106 Q19 -104 0 -92Z"/><path d="M-18 -94 Q-23 -103 -27 -101 Q-27 -94 -18 -94Z"/><path d="M0 -114 L2 -109 0 -104 -2 -109Z" fill="#ffdb88"/></g></defs><g stroke="#f6ce7a" stroke-width=".95" fill="none"><use href="#ruyi" transform="rotate(0)"/><use href="#ruyi" transform="rotate(30)"/><use href="#ruyi" transform="rotate(60)"/><use href="#ruyi" transform="rotate(90)"/><use href="#ruyi" transform="rotate(120)"/><use href="#ruyi" transform="rotate(150)"/><use href="#ruyi" transform="rotate(180)"/><use href="#ruyi" transform="rotate(210)"/><use href="#ruyi" transform="rotate(240)"/><use href="#ruyi" transform="rotate(270)"/><use href="#ruyi" transform="rotate(300)"/><use href="#ruyi" transform="rotate(330)"/></g></svg><div class="sheep-emblem"><svg viewBox="0 0 220 220" role="img" aria-label="羊年吉祥金色徽章"><defs><radialGradient id="medal"><stop stop-color="#a81e27"/><stop offset=".72" stop-color="#690d18"/><stop offset="1" stop-color="#390710"/></radialGradient><linearGradient id="edge" x2="0" y2="1"><stop stop-color="#fff0b5"/><stop offset=".48" stop-color="#d9a346"/><stop offset="1" stop-color="#ffe7a1"/></linearGradient></defs><circle cx="110" cy="110" r="101" fill="url(#medal)" stroke="url(#edge)" stroke-width="3"/><circle cx="110" cy="110" r="91" fill="none" stroke="#e5b65d" stroke-width="1.3"/><circle cx="110" cy="110" r="80" fill="none" stroke="#dba54f" stroke-width="1" stroke-dasharray="2 5"/><path d="M27 110h22m122 0h22M110 27v19m0 128v19" stroke="#ffe7a1" stroke-width="2"/><path d="m48 48 13 13m98 98 13 13m0-124-13 13M61 159l-13 13" stroke="#dba54f" stroke-width="2"/><text x="110" y="132" text-anchor="middle" fill="#ffe3a0" stroke="#a06b2d" stroke-width=".5" font-family="STZhongsong,Songti SC,serif" font-size="88">羊</text><text x="110" y="174" text-anchor="middle" fill="#eac270" font-family="serif" font-size="11" letter-spacing="5">三 阳 开 泰</text></svg></div></section>
+<section id="reveal" class="reveal" hidden aria-live="polite"><p class="eyebrow">恭喜中奖嘉宾</p><div id="winnerScroll"><div id="winnerCards" class="winner-cards"></div></div><div id="winnerPager" class="pager"></div></section>
+<div class="controls"><p id="stageHint">羊年迎春 · 喜迎好运</p><div class="draw-controls"><button id="drawBtn" class="gold-button"><span>开始抽奖</span><b>✦</b></button><button id="nextBtn" class="gold-button" hidden>继续抽奖 <b>✦</b></button></div><p class="keyboard-hint">按 空格键 开始 / 停止 <span>·</span> F 全屏 <span>·</span> M 音乐</p></div>
+</main>
+<canvas id="nameFormation" hidden role="img"></canvas>
+<div id="hypeOverlay" aria-hidden="true"><div id="hypeCard"><small>好运签</small><strong></strong><span>羊 年 纳 福</span></div></div>
+<footer><div class="guest-status"><span class="live-dot"></span><strong id="eligibleCount">124</strong><span>位嘉宾待开奖</span><small id="totalCount"></small></div><button id="recordsBtn" class="records-link">中奖名册 <span>↗</span></button></footer>
+<dialog id="panel"><div class="panel-header"><div><p class="eyebrow">CELEBRATION CONSOLE</p><h2>年会控制台</h2></div><button id="openDefaults" class="outline-button" type="button">恢复默认</button><button id="closePanel" class="icon-btn" aria-label="关闭设置">×</button></div><div class="panel-tabs"><button data-tab="prizes" class="active">奖项设置</button><button data-tab="formation">拼字秀</button><button data-tab="people">嘉宾名单</button><button data-tab="records">中奖记录</button><button data-tab="sound">音乐与现场</button></div>
+<section data-section="prizes"><div class="section-heading"><h3>选择当前抽奖奖项</h3></div><nav id="prizeTabs" aria-label="选择奖项"></nav><p class="notice">份数尚未确定？可以先演练，活动前再填写正式名额。</p><label class="field">活动标题<input id="titleInput" maxlength="60"></label><div id="prizeSettings"></div><button id="saveSettings" class="gold-button small">保存设置</button><p class="muted">已抽出的名额不能调小。默认从四等奖开始，每人全场只中奖一次。</p></section>
+<section data-section="formation" hidden>
+<p class="muted">每句单独一屏，建议 4 至 8 字。每组最多 20 句，每句最多 24 字。用 ↑ ↓ 调整顺序。</p>
+<div class="formation-playback">
+ <fieldset class="formation-speed"><legend>拼字速度</legend>
+ <div class="speed-choices">
+ <label><input type="radio" name="formationSpeed" value="0.6"><span>舒缓</span></label>
+ <label><input type="radio" name="formationSpeed" value="0.8"><span>稍慢</span></label>
+ <label><input type="radio" name="formationSpeed" value="1" checked><span>标准</span></label>
+ <label><input type="radio" name="formationSpeed" value="1.25"><span>稍快</span></label>
+ <label><input type="radio" name="formationSpeed" value="1.5"><span>快速</span></label>
+ </div></fieldset>
+ <label class="formation-pointer"><input id="formationCursor" type="checkbox"><span>拼字时显示光标</span></label>
+</div>
+<div class="formation-groups">
+<fieldset class="formation-settings">
+ <legend>开场</legend><p class="muted">红金卡片交错汇聚成字。按 → 可跳过洗牌。</p>
+ <div id="openingLines"></div>
+ <div class="formation-actions"><button type="button" data-add-line="opening" class="outline-button">＋ 添加一句</button>
+ <button id="previewFormation" class="outline-button" type="button">▷ 预览开场</button></div>
+</fieldset>
+<fieldset class="formation-settings">
+ <legend>谢幕</legend><p class="muted">末句定格合影，按空格回到待机舞台。</p>
+ <div id="endingLines"></div>
+ <div class="formation-actions"><button type="button" data-add-line="ending" class="outline-button">＋ 添加一句</button>
+ <button id="previewEnding" class="outline-button" type="button">▷ 预览谢幕</button></div>
+</fieldset>
+</div>
+<p class="muted">演出中 ↑ 加快、↓ 放慢，0 恢复本次起始速度。音乐保持原速。拼字默认有声，若未出声，轻点画面即可开启。预览退出后返回这里。开场洗牌时按 ← 重播、→ 进入拼字。随后按 ← → 切换句子。空格或 Esc 退出，F 全屏，M 开关声音。</p>
+<div class="formation-actions formation-save"><button id="saveFormation" class="gold-button small" type="button">保存拼字设置</button>
+<button id="playOpening" class="outline-button" type="button">保存并播放开场</button></div>
+</section>
+<section data-section="people" hidden><div class="section-heading"><h3 id="peopleTitle">嘉宾名单</h3><label class="outline-button">导入 Excel / CSV<input id="peopleFile" type="file" accept=".xlsx,.csv,.tsv,.txt" hidden></label></div><input id="peopleSearch" class="search" placeholder="搜索姓名或部门" aria-label="搜索嘉宾"><div id="peopleList" class="table-wrap"></div><details><summary>粘贴名单 / 手动调整</summary><p class="muted">每行一位：姓名、Tab、部门。可直接复制 Excel 的两列，第一行“姓名 / 部门”会自动跳过。</p><textarea id="peopleText" rows="6" placeholder="姓名&#9;部门"></textarea><button id="applyPeople" class="outline-button">用此名单替换</button></details><p class="muted">名单仅存放在这台电脑。已有中奖记录时需先备份并清空当前模式记录，才能更换名单。</p></section>
+<section data-section="records" hidden><div class="section-heading"><h3 id="recordsTitle">中奖记录</h3><button id="exportCsv" class="outline-button">导出 CSV</button></div><div id="recordsList" class="table-wrap"></div><div class="button-row"><button id="backupBtn" class="outline-button">备份本模式数据</button><label class="outline-button">恢复备份<input id="restoreFile" type="file" accept=".json" hidden></label></div><div class="danger-zone"><p>清空当前模式的中奖记录，所有人员重新获得抽奖资格。</p><button id="resetBtn" class="danger-button">清空中奖记录</button></div></section>
+<section data-section="sound" hidden><div class="mode-card"><div><h3>演练模式</h3><p class="muted">首次演练会复制正式名单和设置，之后独立保存；名单更新后可在演练中重新导入。</p></div><label class="switch"><input id="demoToggle" type="checkbox"><span></span></label></div><label class="field">背景音乐音量<input id="musicVolume" type="range" min="0" max="100" value="30"></label><label class="field">舞台音效音量<input id="fxVolume" type="range" min="0" max="100" value="65"></label><fieldset class="spin-choices"><legend>旋转音色</legend>
+ <label><input type="radio" name="spinStyle" value="silk" checked><span>柔和掠风<small>绵长的风声，轻微翻动</small></span></label>
+ <label><input type="radio" name="spinStyle" value="paper"><span>纸扇翻动<small>短促清晰，节奏更紧</small></span></label>
+</fieldset>
+<label class="field"><span>旋转卡片声 <output id="spinPercent" for="spinVolume">78%</output></span><input id="spinVolume" type="range" min="0" max="100" value="78"></label><button id="previewSpin" class="outline-button" type="button">试听卡片旋转声</button><p class="muted">本地三段配乐：China 暖场、万宝路进行曲抽奖、Anthem 揭晓。试听时可直接切换音色，选择后自动保存。</p><label class="outline-button">使用自己的背景音乐<input id="musicFile" type="file" accept="audio/*" hidden></label><button id="defaultMusic" class="outline-button">恢复背景音乐</button><p id="musicName" class="muted">当前：年会三段配乐</p><label class="check-field"><input id="lowMotion" type="checkbox"> 柔和动效（减少粒子、旋转与闪光）</label><div class="notice">现场建议：连接电源 → 调好音量 → 演练一次 → 切回正式模式 → 设置名额 → 进入全屏。</div></section>
+<p id="settingsMessage" role="status" hidden></p></dialog>
+<dialog id="defaultsDialog" aria-labelledby="defaultsTitle">
+ <form id="defaultsForm">
+  <h2 id="defaultsTitle">恢复默认设置</h2>
+  <p class="muted">仅恢复勾选的项目，立即保存。嘉宾名单和中奖记录会保留。</p>
+  <label><input id="restoreShow" type="checkbox" checked><span>拼字秀<small>默认开场和谢幕文案、标准速度、隐藏光标</small></span></label>
+  <label><input id="restoreAudio" type="checkbox" checked><span>音乐与动效<small>内置配乐、默认音量、柔和掠风，动效跟随系统</small></span></label>
+  <label><input id="restoreTitle" type="checkbox" checked><span>活动标题<small>羊年大吉</small></span></label>
+  <label><input id="restoreQuotas" type="checkbox"><span>未开奖的奖项<small>总名额改为待设置，每轮 1 人。已开奖的奖项保持原设置。</small></span></label>
+  <p class="muted" id="resetScope"></p>
+  <p id="resetFeedback" role="status" hidden></p>
+  <div class="button-row"><button type="button" class="outline-button" id="cancelDefaults">取消</button><button type="submit" id="applyDefaults" class="gold-button small">确认恢复</button></div>
+ </form>
+</dialog><div id="toast" role="status"></div>
+<script src="assets/people.js"></script><script src="core.js"></script><script src="importer.js"></script><script src="assets/music/cues.js"></script><script src="effects.js"></script><script src="soundtrack.js"></script><script src="formation.js"></script><script src="app.js"></script>
+</body></html>
