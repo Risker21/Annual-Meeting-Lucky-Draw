@@ -69,9 +69,9 @@
 
 ## 🚀 快速开始
 
-1. 下载或克隆整个文件夹，保持内部结构不变。
-2. 用 **Microsoft Edge** 或 **Google Chrome** 双击打开 `index.html`。
-3. 无需联网、安装依赖或启动服务器；首次打开若被浏览器拦截声音，轻点画面即可开启。
+**方式一（最省事）**：下载 [金运年会抽奖-离线版.zip](金运年会抽奖-离线版.zip)，解压后双击 `金运年会抽奖/index.html`。
+
+**方式二**：克隆整个仓库后，用 **Microsoft Edge** 或 **Google Chrome** 双击打开 `index.html`（无需联网、安装依赖或启动服务器；首次打开若被浏览器拦截声音，轻点画面即可开启）。
 
 ```bash
 git clone https://github.com/Risker21/Annual-Meeting-Lucky-Draw.git
