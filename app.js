@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),C=Lottery;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastTimer;function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),6000);}
-let mode='formal',state,phase='idle',selected='p4',roundCount=1,winnerPage=0,currentRound=null,lastRaw=null,blocked=false,prefs=defaultPreferences();
+let mode='formal',state,phase='idle',selected=null,roundCount=1,winnerPage=0,currentRound=null,lastRaw=null,blocked=false,prefs=defaultPreferences();
 function defaultPreferences(){return {music:30,fx:65,spin:78,spinStyle:'silk',muted:false,soft:matchMedia('(prefers-reduced-motion: reduce)').matches};}
 const key=()=>`gold-lottery-v1-${mode}`;
 function load(){const raw=localStorage.getItem(key());const next=raw?C.validate(JSON.parse(raw)):C.create(DEFAULT_PEOPLE);state=next;lastRaw=raw;blocked=false;}
@@ -37,10 +37,11 @@ try{
  const saved=JSON.parse(localStorage.getItem('gold-lottery-formation'));
  if(saved)formationPrefs={speed:safeSpeed(saved.speed),showCursor:saved.showCursor===true,opening:normalizeLines(saved.opening,'opening'),ending:normalizeLines(saved.ending,'ending')};
 }catch{}
-function chooseAvailablePrize(){
- if(C.remaining(state,selected)!==0)return;
+function chooseAvailablePrize(restart=false){
+ const current=state.prizes.find(p=>p.id===selected);
+ if(!restart&&current&&C.remaining(state,current.id)>0)return;
  const available=state.prizes.find(p=>C.remaining(state,p.id)>0)||state.prizes.find(p=>p.total===null);
- if(available)selected=available.id;
+ selected=(available||state.prizes[0]).id;
 }
 let showSession=null;
 function startShowAudio(){
@@ -91,7 +92,7 @@ function hideFormation(){
   if(session.muted||prefs.muted)sound.enable(false).catch(()=>{});
   if(session.kind==='opening'&&startupMessage){toast(startupMessage);startupMessage='';}
   if(returningFromFinale){
-   if(allAwarded())selected='p4';
+   if(allAwarded())selected=state.prizes[0].id;
    chooseAvailablePrize();
    $('winnerCards').replaceChildren();$('winnerPager').replaceChildren();
    enterIdleStage();
@@ -178,7 +179,13 @@ function busy(){return phase==='running'||phase==='stopping';}
 function allAwarded(){return state.prizes.every(p=>p.total!==null&&C.remaining(state,p.id)===0);}
 function render(){
  $('nextBtn').innerHTML=allAwarded()?'播放谢幕 <b>✦</b>':'继续抽奖 <b>✦</b>';
- const p=state.prizes.find(p=>p.id===selected),remaining=C.remaining(state,selected),hasOther=state.prizes.some(x=>x.id!==selected&&(C.remaining(state,x.id)===null||C.remaining(state,x.id)>0));$('eventTitle').textContent=state.title==='羊年同心 · 喜乐同行'?'羊年大吉':state.title;$('prizeLevel').textContent=p.level;$('prizeName').textContent=p.name;$('modeBadge').textContent=mode==='demo'?'演练模式 · 不计入正式结果':'正式抽奖';$('modeBadge').classList.toggle('demo',mode==='demo');$('eligibleCount').textContent=C.eligible(state).length;$('totalCount').textContent=`共 ${state.people.length} 位嘉宾 · 已中奖 ${state.rounds.reduce((n,r)=>n+r.people.length,0)} 位`;$('prizeTabs').innerHTML=[...state.prizes].sort((a,b)=>a.id.localeCompare(b.id)).map(p=>`<button data-prize="${p.id}" class="${p.id===selected?'active':''}" ${busy()?'disabled':''}><small>${p.level} · ${p.total===null?'待设置':C.remaining(state,p.id)+' / '+p.total}</small><strong>${p.name}</strong></button>`).join('');$('settingsBtn').disabled=busy();$('finaleBtn').disabled=busy();$('recordsBtn').disabled=busy();$('drawBtn').disabled=phase==='stopping'||blocked||C.remaining(state,selected)===0;$('backupBtn').disabled=blocked;$('saveSettings').disabled=blocked;$('resetBtn').disabled=blocked;$('drawBtn').hidden=phase==='revealed';$('nextBtn').hidden=phase!=='revealed';$('orb').hidden=phase==='revealed';$('reveal').hidden=phase!=='revealed';document.body.dataset.phase=phase;document.body.classList.toggle('running',phase==='running');$('drawBtn').innerHTML=phase==='running'?'<span>揭晓好运</span><b>✦</b>':phase==='stopping'?'<span>即将揭晓</span>':'<span>开始抽奖</span><b>✦</b>';$('stageHint').textContent=phase==='running'?'好运流转':phase==='stopping'?'屏息以待':phase==='revealed'?'恭喜中奖 · 祝羊年大吉':remaining===0?(hasOther?'本奖项已抽完 · 点击继续切换奖项':'所有奖项已抽完'):p.total===null?'请在设置中填写奖项份数':'羊年迎春 · 喜迎好运';}
+ const p=state.prizes.find(p=>p.id===selected),remaining=C.remaining(state,selected),hasOther=state.prizes.some(x=>x.id!==selected&&(C.remaining(state,x.id)===null||C.remaining(state,x.id)>0));$('eventTitle').textContent=state.title==='羊年同心 · 喜乐同行'?'羊年大吉':state.title;const label=phase==='revealed'&&currentRound?C.roundLabel(state,currentRound):p;
+ $('prizeLevel').hidden=!label.level;$('prizeLevel').textContent=label.level;$('prizeName').textContent=label.name;
+ document.querySelector('.prize-heading').classList.toggle('wide-prize',label.level.length+label.name.length>12);
+ $('modeBadge').textContent=mode==='demo'?'演练模式 · 不计入正式结果':'正式抽奖';$('modeBadge').classList.toggle('demo',mode==='demo');$('eligibleCount').textContent=C.eligible(state).length;$('totalCount').textContent=`共 ${state.people.length} 位嘉宾 · 已中奖 ${state.rounds.reduce((n,r)=>n+r.people.length,0)} 位`;$('prizeTabs').innerHTML=[...state.prizes].reverse().map(p=>
+  '<button type="button" data-prize="'+esc(p.id)+'" class="'+(p.id===selected?'active':'')+'" '+(busy()?'disabled':'')+'><small>'+
+  (p.level?esc(p.level)+' · ':'')+(p.total===null?'待设置':C.remaining(state,p.id)+' / '+p.total)+'</small><strong>'+esc(p.name)+'</strong></button>'
+ ).join('');$('settingsBtn').disabled=busy();$('finaleBtn').disabled=busy();$('recordsBtn').disabled=busy();$('drawBtn').disabled=phase==='stopping'||blocked||C.remaining(state,selected)===0;$('backupBtn').disabled=blocked;$('saveSettings').disabled=blocked;$('resetBtn').disabled=blocked;$('drawBtn').hidden=phase==='revealed';$('nextBtn').hidden=phase!=='revealed';$('orb').hidden=phase==='revealed';$('reveal').hidden=phase!=='revealed';document.body.dataset.phase=phase;document.body.classList.toggle('running',phase==='running');$('drawBtn').innerHTML=phase==='running'?'<span>揭晓好运</span><b>✦</b>':phase==='stopping'?'<span>即将揭晓</span>':'<span>开始抽奖</span><b>✦</b>';$('stageHint').textContent=phase==='running'?'好运流转':phase==='stopping'?'屏息以待':phase==='revealed'?'恭喜中奖 · 祝羊年大吉':remaining===0?(hasOther?'本奖项已抽完 · 点击继续切换奖项':'所有奖项已抽完'):p.total===null?'请在设置中填写奖项份数':'羊年迎春 · 喜迎好运';}
 function renderWinners(){if(!currentRound)return;const size=innerWidth<650?4:8,total=Math.ceil(currentRound.people.length/size);winnerPage=Math.min(winnerPage,total-1);$('winnerScroll').scrollTop=0;$('winnerCards').innerHTML=currentRound.people.slice(winnerPage*size,(winnerPage+1)*size).map((p,i)=>`<article class="winner-card" style="--delay:${i*42}ms"><h3>${esc(p.name)}</h3><p>${esc(p.dept||'幸运嘉宾')}</p></article>`).join('');$('winnerPager').innerHTML=total>1?`<button data-page="-1" ${winnerPage===0?'disabled':''}>← 上一页</button><span>${winnerPage+1} / ${total} · 共 ${currentRound.people.length} 位</span><button data-page="1" ${winnerPage===total-1?'disabled':''}>下一页 →</button>`:'';}
 function idle(){hideFormation();enterIdleStage();}
 function enterIdleStage(){
@@ -201,7 +208,7 @@ function continueAfterReveal(){
  const candidates=order.slice(index+1).concat(order.slice(0,index));
  const next=candidates.find(p=>C.remaining(state,p.id)>0)||candidates.find(p=>p.total===null);
  if(!next)return;
- selected=next.id;idle();if(next.total===null)toast('已切换到'+next.level+'，请在设置中填写总名额');
+ selected=next.id;idle();if(next.total===null)toast('已切换到'+(next.level||next.name)+'，请在设置中填写总名额');
 }
 async function toggleSound(){try{await sound.enable(!sound.enabled);prefs.muted=!sound.enabled;savePrefs();syncSound();}catch{sound.enabled=false;syncSound();toast('声音未能播放，请点击声音按钮重试或更换音频文件');}}
 function syncSound(){
@@ -211,8 +218,102 @@ function drawAction(){if(formation.active||phase==='stopping'||blocked||(phase==
 $('panel').addEventListener('close',()=>sound.stopPreview());
 function selectTab(tab){if(tab!=='sound')sound.stopPreview();document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('[data-section]').forEach(s=>s.hidden=s.dataset.section!==tab);}
 function renderPeople(){const q=$('peopleSearch').value.trim().toLowerCase(),won=new Set(state.rounds.flatMap(r=>r.people.map(p=>p.id)));const rows=state.people.filter(p=>(p.name+' '+p.dept).toLowerCase().includes(q));$('peopleTitle').textContent=`嘉宾名单 · ${state.people.length} 人`;$('peopleList').innerHTML=rows.length?`<table><thead><tr><th>姓名</th><th>部门</th><th>状态</th></tr></thead><tbody>${rows.slice(0,500).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.dept)}</td><td>${won.has(p.id)?'已中奖':'待开奖'}</td></tr>`).join('')}</tbody></table>${rows.length>500?'<p class="muted">仅展示前 500 人，请搜索定位其他嘉宾。</p>':''}`:'<div class="empty">没有找到匹配的嘉宾</div>';}
-function renderRecords(){$('recordsTitle').textContent=`${mode==='demo'?'演练':'正式'}中奖记录 · ${state.rounds.length} 轮`;$('recordsList').innerHTML=state.rounds.length?`<table><thead><tr><th>奖项 / 轮次</th><th>中奖嘉宾</th><th>时间</th><th></th></tr></thead><tbody>${state.rounds.map((r,i)=>{const p=state.prizes.find(p=>p.id===r.prizeId);return `<tr><td>${p.level}<br><small>第 ${i+1} 轮 · ${r.people.length} 人</small></td><td>${r.people.map(p=>esc(p.name)).join('、')}</td><td>${esc(new Date(r.time).toLocaleTimeString())}</td><td><button class="outline-button" data-show-round="${esc(r.id)}">展示</button></td></tr>`;}).reverse().join('')}</tbody></table>`:'<div class="empty">好运尚未揭晓，第一位幸运嘉宾即将诞生。</div>';$('exportCsv').disabled=!state.rounds.length;}
-function populatePanel(){ $('settingsMessage').hidden=true;renderFormationLines();$('titleInput').value=state.title;$('prizeSettings').innerHTML=[...state.prizes].sort((a,b)=>a.id.localeCompare(b.id)).map(p=>`<div class="prize-row"><div><strong>${p.name}</strong><small>${p.level} · 已抽 ${p.total===null?0:p.total-C.remaining(state,p.id)} 份</small></div><label>总名额<input id="total-${p.id}" type="number" min="0" max="10000" placeholder="待设置" value="${p.total??''}"></label><label>每轮人数<input id="batch-${p.id}" type="number" min="1" max="10000" value="${p.batch}"></label></div>`).join('');$('demoToggle').checked=mode==='demo';renderAudioSettings();$('peopleText').value='姓名\t部门\n'+state.people.map(p=>p.name+'\t'+p.dept).join('\n');renderPeople();renderRecords();}
+function renderRecords(){$('recordsTitle').textContent=`${mode==='demo'?'演练':'正式'}中奖记录 · ${state.rounds.length} 轮`;$('recordsList').innerHTML=state.rounds.length?`<table><thead><tr><th>奖项 / 轮次</th><th>中奖嘉宾</th><th>时间</th><th></th></tr></thead><tbody>${state.rounds.map((r,i)=>{const p=C.roundLabel(state,r);return `<tr><td>${esc([p.level,p.name].filter(Boolean).join(" · "))}<br><small>第 ${i+1} 轮 · ${r.people.length} 人</small></td><td>${r.people.map(p=>esc(p.name)).join('、')}</td><td>${esc(new Date(r.time).toLocaleTimeString())}</td><td><button class="outline-button" data-show-round="${esc(r.id)}">展示</button></td></tr>`;}).reverse().join('')}</tbody></table>`:'<div class="empty">好运尚未揭晓，第一位幸运嘉宾即将诞生。</div>';$('exportCsv').disabled=!state.rounds.length;}
+// Display highest rank first. The stored array is always in actual draw order.
+const prizeList=$('prizeSettings');
+let savePrizeTimer;
+function prizeRow(prize){
+ const row=document.createElement('div');
+ row.className='prize-row';row.dataset.prizeId=prize.id;
+ const used=state.rounds.filter(r=>r.prizeId===prize.id).reduce((n,r)=>n+r.people.length,0);
+ row.dataset.used=String(used);
+ row.innerHTML='<label>等级（选填）<input data-key="level" maxlength="20" placeholder="如 特等奖"></label>'+
+  '<label>奖项名称<input data-key="name" maxlength="40" required placeholder="输入奖项名称"></label>'+
+  '<label>总名额<input data-key="total" type="number" min="'+used+'" max="10000" placeholder="待设置"></label>'+
+  '<label>每轮人数<input data-key="batch" type="number" min="1" max="10000" required></label>'+
+  '<div class="prize-tools"><small></small><button type="button" data-move="up" aria-label="上移奖项" title="上移，较晚开奖">↑</button>'+
+  '<button type="button" data-move="down" aria-label="下移奖项" title="下移，较早开奖">↓</button>'+
+  '<button type="button" data-move="remove">删除</button></div>';
+ for(const input of row.querySelectorAll('input')){
+  const field=input.dataset.key;input.id=field+'-'+prize.id;input.value=prize[field]??'';
+ }
+ return row;
+}
+function updatePrizeOrder(){
+ const rows=[...prizeList.children];
+ rows.forEach((row,i)=>{
+  const used=Number(row.dataset.used),remove=row.querySelector('[data-move="remove"]');
+  row.querySelector('small').textContent='第 '+(rows.length-i)+' 个开奖'+(used?' · 已抽 '+used+' 份':'');
+  row.querySelector('[data-move="up"]').disabled=i===0;
+  row.querySelector('[data-move="down"]').disabled=i===rows.length-1;
+  remove.disabled=used>0||rows.length===1;
+  remove.title=used?'有中奖记录的奖项不能删除':rows.length===1?'至少保留一个奖项':'保存后删除';
+ });
+}
+function renderPrizeEditor(){
+ prizeList.replaceChildren(...[...state.prizes].reverse().map(prizeRow));updatePrizeOrder();
+ $('prizeError').hidden=true;
+}
+function clearPrizeFeedback(){
+ clearTimeout(savePrizeTimer);$('prizeError').hidden=true;
+ $('saveSettings').textContent='保存设置';$('saveSettings').classList.remove('saved');
+}
+prizeList.addEventListener('input',clearPrizeFeedback);
+$('titleInput').addEventListener('input',clearPrizeFeedback);
+$('addPrize').onclick=()=>{
+ const row=prizeRow({id:'award-'+crypto.randomUUID(),level:'',name:'',total:null,batch:1});
+ prizeList.prepend(row);clearPrizeFeedback();updatePrizeOrder();row.querySelector('[data-key="name"]').focus();
+};
+prizeList.onclick=e=>{
+ const button=e.target.closest('[data-move]');if(!button||button.disabled)return;
+ const row=button.closest('.prize-row');
+ switch(button.dataset.move){
+  case 'up':row.previousElementSibling.before(row);break;
+  case 'down':row.nextElementSibling.after(row);break;
+  case 'remove':if(prizeList.children.length>1&&!hasWinners(row.dataset.prizeId))row.remove();break;
+ }
+ clearPrizeFeedback();updatePrizeOrder();if(row.isConnected)row.scrollIntoView({block:'nearest'});
+};
+function readPrizes(){
+ const seen=new Set();
+ function invalid(input,message){input.focus();throw Error(message);}
+ return [...prizeList.children].map(row=>{
+  const id=row.dataset.prizeId,used=Number(row.dataset.used);
+  const level=$('level-'+id).value.trim(),nameField=$('name-'+id),name=nameField.value.trim();
+  const totalField=$('total-'+id),batchField=$('batch-'+id);
+  if(!name)invalid(nameField,'请填写奖项名称');
+  const label=JSON.stringify([level,name]);
+  if(seen.has(label))invalid(nameField,'已有相同的等级和奖项名称，请修改其中一项');
+  seen.add(label);
+  const total=totalField.value===''?null:totalField.valueAsNumber,batch=batchField.valueAsNumber;
+  if(!totalField.validity.valid||(used&&total===null))invalid(totalField,name+'的总名额须为 '+used+' 至 10000 的整数');
+  if(!batchField.validity.valid)invalid(batchField,name+'的每轮人数须为 1 至 10000 的整数');
+  return {id,level,name,total,batch};
+ }).reverse();
+}
+function savePrizeSettings(){
+ if(busy()||blocked)return;
+ clearPrizeFeedback();
+ try{
+  const next=structuredClone(state);next.title=$('titleInput').value.trim();
+  if(!next.title){$('titleInput').focus();throw Error('请填写活动标题');}
+  next.prizes=readPrizes();
+  // Older rounds stored just the ID. Preserve their original labels before a rename.
+  for(const round of next.rounds)if(!round.prizeLabel){
+   const {level,name}=C.roundLabel(state,round);round.prizeLabel={level,name};
+  }
+  const orderChanged=next.prizes.length!==state.prizes.length||next.prizes.some((p,i)=>p.id!==state.prizes[i].id);
+  commit(next);
+  if(phase==='revealed')currentRound=state.rounds.find(r=>r.id===currentRound.id);
+  else chooseAvailablePrize(orderChanged&&!state.rounds.length);
+  render();renderPrizeEditor();renderRecords();stage.resize();
+  const button=$('saveSettings');button.textContent='设置已保存 ✓';button.classList.add('saved');
+  savePrizeTimer=setTimeout(clearPrizeFeedback,2200);
+ }catch(error){
+  const msg=$('prizeError');msg.textContent=error.message;msg.hidden=false;
+ }
+}
+function populatePanel(){ $('settingsMessage').hidden=true;renderFormationLines();$('titleInput').value=state.title;renderPrizeEditor();$('demoToggle').checked=mode==='demo';renderAudioSettings();$('peopleText').value='姓名\t部门\n'+state.people.map(p=>p.name+'\t'+p.dept).join('\n');renderPeople();renderRecords();}
 function renderAudioSettings(){$('musicVolume').value=prefs.music;$('fxVolume').value=prefs.fx;for(const input of spinChoices)input.checked=input.value===prefs.spinStyle;$('spinVolume').value=prefs.spin;$('spinPercent').textContent=prefs.spin+'%';$('lowMotion').checked=prefs.soft;}
 function openPanel(tab){if(busy())return;populatePanel();selectTab(tab);$('panel').showModal();}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
@@ -223,15 +324,15 @@ $('drawBtn').onclick=drawAction;$('nextBtn').onclick=continueAfterReveal;$('soun
 $('prizeTabs').onclick=e=>{const b=e.target.closest('[data-prize]');if(b&&!busy()){selected=b.dataset.prize;idle();}};
 $('winnerPager').onclick=e=>{const b=e.target.closest('[data-page]');if(b){winnerPage+=Number(b.dataset.page);renderWinners();}};
 $('settingsBtn').onclick=()=>openPanel('prizes');$('recordsBtn').onclick=()=>openPanel('records');$('closePanel').onclick=()=>$('panel').close();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
-$('saveSettings').onclick=guard(()=>{const next=structuredClone(state);next.title=$('titleInput').value.trim();if(!next.title)throw Error('请填写活动标题');for(const p of next.prizes){const raw=$('total-'+p.id).value;p.total=raw===''?null:Number(raw);p.batch=Number($('batch-'+p.id).value);const used=state.rounds.filter(r=>r.prizeId===p.id).reduce((n,r)=>n+r.people.length,0);if(p.total===null&&used||p.total!==null&&(!Number.isInteger(p.total)||p.total<used||p.total>10000))throw Error(p.level+'名额必须为整数，且不能小于已中奖人数');if(!Number.isInteger(p.batch)||p.batch<1||p.batch>10000)throw Error(p.level+'每轮人数必须为 1–10000 的整数');}commit(next);if(phase==='idle')chooseAvailablePrize();render();const button=$('saveSettings');button.textContent='设置已保存 ✓';button.classList.add('saved');toast('设置已保存');setTimeout(()=>{button.textContent='保存设置';button.classList.remove('saved');},2200);});
+$('saveSettings').onclick=savePrizeSettings;
 $('peopleSearch').oninput=renderPeople;$('applyPeople').onclick=guard(()=>replacePeople(Roster.fromText($('peopleText').value)));
 $('peopleFile').onchange=guard(async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;toast('正在离线读取名单…');await replacePeople(await Roster.read(file));});
 $('recordsList').onclick=e=>{const b=e.target.closest('[data-show-round]');if(!b)return;currentRound=state.rounds.find(r=>r.id===b.dataset.showRound);selected=currentRound.prizeId;phase='revealed';winnerPage=0;stage.setMode('revealed');$('panel').close();render();renderWinners();};
-$('exportCsv').onclick=()=>{const rows=[['模式','轮次','奖项','奖项名称','姓名','部门','开奖时间']];state.rounds.forEach((r,i)=>{const p=state.prizes.find(p=>p.id===r.prizeId);r.people.forEach(person=>rows.push([mode==='demo'?'演练':'正式',i+1,p.level,p.name,person.name,person.dept,new Date(r.time).toLocaleString()]));});download(`中奖名单-${mode==='demo'?'演练':'正式'}-${dated()}.csv`,'\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');};
+$('exportCsv').onclick=()=>{const rows=[['模式','轮次','奖项','奖项名称','姓名','部门','开奖时间']];state.rounds.forEach((r,i)=>{const p=C.roundLabel(state,r);r.people.forEach(person=>rows.push([mode==='demo'?'演练':'正式',i+1,p.level,p.name,person.name,person.dept,new Date(r.time).toLocaleString()]));});download(`中奖名单-${mode==='demo'?'演练':'正式'}-${dated()}.csv`,'\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');};
 $('backupBtn').onclick=()=>download(`抽奖备份-${mode==='demo'?'演练':'正式'}-${dated()}.json`,JSON.stringify({app:'gold-lottery',mode,savedAt:new Date().toISOString(),state},null,2),'application/json');
-$('restoreFile').onchange=guard(async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>20*1024*1024)throw Error('备份文件过大');const data=JSON.parse(await file.text());if(data.app!=='gold-lottery'||!['formal','demo'].includes(data.mode))throw Error('请选择本程序导出的备份');if(data.mode!==mode)throw Error('备份模式与当前模式不同，请先切换到'+(data.mode==='demo'?'演练':'正式')+'模式');const restored=C.validate(data.state);if(!confirm(`即将覆盖当前${mode==='demo'?'演练':'正式'}数据。备份含 ${restored.people.length} 位嘉宾、${restored.rounds.length} 轮记录。\n确认恢复？`))return;const raw=JSON.stringify(restored);localStorage.setItem(key(),raw);lastRaw=raw;state=restored;blocked=false;selected='p4';idle();populatePanel();toast('备份已恢复');});
-$('resetBtn').onclick=guard(()=>{const label=mode==='demo'?'演练':'正式';if(prompt(`将清空${label}模式的全部中奖记录，保留名单和奖项设置。建议先导出备份。\n请输入“清空${label}记录”确认：`)!==`清空${label}记录`)return;const next=structuredClone(state);next.rounds=[];commit(next);idle();populatePanel();toast(label+'记录已清空');});
-$('demoToggle').onchange=guard(()=>{mode=$('demoToggle').checked?'demo':'formal';try{const raw=localStorage.getItem(key());if(!raw&&mode==='demo'&&!blocked){const copy=structuredClone(state);copy.rounds=[];localStorage.setItem(key(),JSON.stringify(copy));}load();}catch(e){state=C.create(DEFAULT_PEOPLE);blocked=true;try{lastRaw=localStorage.getItem(key());}catch{lastRaw=null;}}selected='p4';savePrefs();idle();populatePanel();if(blocked){selectTab('records');toast('此模式的数据无法读取，已锁定抽奖。请恢复该模式的有效备份。');}else toast(mode==='demo'?'已进入演练模式，正式记录不受影响':'已切回正式抽奖');});
+$('restoreFile').onchange=guard(async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>20*1024*1024)throw Error('备份文件过大');const data=JSON.parse(await file.text());if(data.app!=='gold-lottery'||!['formal','demo'].includes(data.mode))throw Error('请选择本程序导出的备份');if(data.mode!==mode)throw Error('备份模式与当前模式不同，请先切换到'+(data.mode==='demo'?'演练':'正式')+'模式');const restored=C.validate(data.state);if(!confirm(`即将覆盖当前${mode==='demo'?'演练':'正式'}数据。备份含 ${restored.people.length} 位嘉宾、${restored.rounds.length} 轮记录。\n确认恢复？`))return;const raw=JSON.stringify(restored);localStorage.setItem(key(),raw);lastRaw=raw;state=restored;blocked=false;chooseAvailablePrize(true);idle();populatePanel();toast('备份已恢复');});
+$('resetBtn').onclick=guard(()=>{const label=mode==='demo'?'演练':'正式';if(prompt(`将清空${label}模式的全部中奖记录，保留名单和奖项设置。建议先导出备份。\n请输入“清空${label}记录”确认：`)!==`清空${label}记录`)return;const next=structuredClone(state);next.rounds=[];commit(next);chooseAvailablePrize(true);idle();populatePanel();toast(label+'记录已清空');});
+$('demoToggle').onchange=guard(()=>{mode=$('demoToggle').checked?'demo':'formal';try{const raw=localStorage.getItem(key());if(!raw&&mode==='demo'&&!blocked){const copy=structuredClone(state);copy.rounds=[];localStorage.setItem(key(),JSON.stringify(copy));}load();}catch(e){state=C.create(DEFAULT_PEOPLE);blocked=true;try{lastRaw=localStorage.getItem(key());}catch{lastRaw=null;}}chooseAvailablePrize(true);savePrefs();idle();populatePanel();if(blocked){selectTab('records');toast('此模式的数据无法读取，已锁定抽奖。请恢复该模式的有效备份。');}else toast(mode==='demo'?'已进入演练模式，正式记录不受影响':'已切回正式抽奖');});
 const spinChoices=document.querySelectorAll('input[name="spinStyle"]');
 for(const choice of spinChoices)choice.onchange=()=>{
  if(!choice.checked)return;
@@ -268,7 +369,7 @@ defaultsForm.onsubmit=async e=>{
  const next=structuredClone(state),initial=C.create(state.people),fresh=defaultPreferences();
  if(title)next.title=initial.title;
  if(quotas)for(const p of next.prizes)if(!hasWinners(p.id)){
-  const preset=initial.prizes.find(item=>item.id===p.id);p.total=preset.total;p.batch=preset.batch;
+  p.total=null;p.batch=1;
  }
  const applied=[];const changes=[];
  if(show)changes.push(['gold-lottery-formation',defaults]);
@@ -291,9 +392,10 @@ defaultsForm.onsubmit=async e=>{
  if(title)$('titleInput').value=state.title;
  if(quotas){
   for(const p of state.prizes)if(!hasWinners(p.id)){
-   $('total-'+p.id).value='';$('batch-'+p.id).value=p.batch;
+   const total=$('total-'+p.id),batch=$('batch-'+p.id);
+   if(total&&batch){total.value='';batch.value=p.batch;}
   }
-  if(phase==='idle'){selected='p4';chooseAvailablePrize();}
+  if(phase==='idle')chooseAvailablePrize(true);
  }
  render();stage.resize();
  if(audio){

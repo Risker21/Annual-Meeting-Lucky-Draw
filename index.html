@@ -14,7 +14,12 @@
 <div id="hypeOverlay" aria-hidden="true"><div id="hypeCard"><small>好运签</small><strong></strong><span>羊 年 纳 福</span></div></div>
 <footer><div class="guest-status"><span class="live-dot"></span><strong id="eligibleCount">124</strong><span>位嘉宾待开奖</span><small id="totalCount"></small></div><button id="recordsBtn" class="records-link">中奖名册 <span>↗</span></button></footer>
 <dialog id="panel"><div class="panel-header"><div><p class="eyebrow">CELEBRATION CONSOLE</p><h2>年会控制台</h2></div><button id="openDefaults" class="outline-button" type="button">恢复默认</button><button id="closePanel" class="icon-btn" aria-label="关闭设置">×</button></div><div class="panel-tabs"><button data-tab="prizes" class="active">奖项设置</button><button data-tab="formation">拼字秀</button><button data-tab="people">嘉宾名单</button><button data-tab="records">中奖记录</button><button data-tab="sound">音乐与现场</button></div>
-<section data-section="prizes"><div class="section-heading"><h3>选择当前抽奖奖项</h3></div><nav id="prizeTabs" aria-label="选择奖项"></nav><p class="notice">份数尚未确定？可以先演练，活动前再填写正式名额。</p><label class="field">活动标题<input id="titleInput" maxlength="60"></label><div id="prizeSettings"></div><button id="saveSettings" class="gold-button small">保存设置</button><p class="muted">已抽出的名额不能调小。默认从四等奖开始，每人全场只中奖一次。</p></section>
+<section data-section="prizes"><div class="section-heading"><h3>选择当前抽奖奖项</h3></div><nav id="prizeTabs" aria-label="选择奖项"></nav><label class="field">活动标题<input id="titleInput" maxlength="60"></label>
+<div class="section-heading"><h3>编辑奖项</h3><button id="addPrize" class="outline-button" type="button">＋ 添加奖项</button></div>
+<p class="muted">从下往上开奖，最下方先抽。总名额留空表示待定，填 0 可跳过。已有中奖记录的奖项可改名、不可删除。</p>
+<div id="prizeSettings"></div>
+<div class="prize-save"><button id="saveSettings" type="button" class="gold-button small">保存设置</button><span id="prizeError" role="alert" hidden></span></div>
+</section>
 <section data-section="formation" hidden>
 <p class="muted">每句单独一屏，建议 4 至 8 字。每组最多 20 句，每句最多 24 字。用 ↑ ↓ 调整顺序。</p>
 <div class="formation-playback">
